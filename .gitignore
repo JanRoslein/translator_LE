@@ -6,7 +6,6 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
@@ -77,5 +76,7 @@ dmypy.json
 # IPython
 profile_default/
 ipython_config.py
-# saved docker images
-dist/
+# saved docker images (track tarballs via Git LFS)
+dist/*
+!dist/.gitkeep
+!dist/*.tar.gz
