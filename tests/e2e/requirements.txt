@@ -1,0 +1,19 @@
+# End-to-End Testing Requirements
+# Install with: pip install -r tests/e2e/requirements.txt
+
+# Playwright (browser automation)
+playwright>=1.40.0
+
+# Test runner
+pytest>=7.4.0
+pytest-xdist>=3.5.0  # Parallel test execution
+pytest-timeout>=2.2.0  # Test timeouts
+pytest-rerunfailures>=13.0  # Retry failed tests
+pytest-html>=4.1.0  # HTML test reports
+pytest-cov>=4.1.0  # Coverage reporting
+
+# Utilities
+pytest-asyncio>=0.21.0  # Async test support
+
+# Additional tools
+pytest-playwright>=0.4.0  # Playwright integration for pytest

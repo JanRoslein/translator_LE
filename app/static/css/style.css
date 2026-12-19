@@ -1,0 +1,63 @@
+/* Translation Studio — global styles (tokens derived from DESIGN.md) */
+
+/* Selection */
+::selection {
+    background-color: #edfce9;
+    color: #17171c;
+}
+
+/* Thin scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #d9d9dd transparent;
+}
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background-color: #d9d9dd;
+    border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background-color: #93939f;
+}
+
+/* Skip link */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    background: #17171c;
+    color: #fff;
+    padding: 12px 16px;
+    font-size: 14px;
+}
+.skip-link:focus {
+    left: 0;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* Print */
+@media print {
+    header,
+    footer,
+    .announcement-bar {
+        display: none !important;
+    }
+}

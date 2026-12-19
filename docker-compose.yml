@@ -1,0 +1,155 @@
+# docker compose up -d --build
+#
+# Services:
+#   web     - Flask translation UI + API (gunicorn)   -> http://localhost:5000
+#   worker  - Celery worker (async translation queue)
+#   redis   - broker + result backend + cache         -> 127.0.0.1:6379
+#
+# NETWORKING (host mode):
+#   All services use network_mode: host (Linux). Containers share the host
+#   network, so:
+#     - LLM on the host at http://127.0.0.1:1234/v1 (e.g. LM Studio / Ollama /
+#       vLLM / llama.cpp) is reachable UNCHANGED from inside containers,
+#       even when the server listens only on 127.0.0.1.
+#     - Redis is reached at redis://127.0.0.1:6379/0.
+#     - web listens on host port ${FLASK_PORT:-5000}.
+#   'host.docker.internal' is not needed. host.docker.internal still works if
+#   you prefer bridge networking AND your LLM listens on 0.0.0.0.
+#
+#   On Docker Desktop (macOS/Windows) host networking behaves differently;
+#   there use http://host.docker.internal:PORT/v1 + LLM server on 0.0.0.0, or
+#   a bridge-networked variant. This stack targets Linux.
+#
+# The LLM is NOT part of this stack: point LLM_BASE_URL at any
+# OpenAI-compatible server. Users can also override provider + model + API
+# key + sampling per request in the web UI ("AI poskytovatel modelu") or API.
+#
+# LM Studio note: its server must be STARTED, and model LLM_MODEL loaded.
+# With network_mode: host, 127.0.0.1:1234 works even if LM Studio listens
+# only on localhost. If you instead reach it by IP / from another machine,
+# you must BROADCAST it on its IP: LM Studio -> Server -> "Serve on Local
+# Network" (listen on 0.0.0.0), and open the firewall for port 1234.
+#
+# Redis "Memory overcommit" warning is a host setting:
+#   sysctl -w vm.overcommit_memory=1   (not a container warning; safe to ignore)
+#
+# Required env: SECRET_KEY (set in shell or a .env file next to this file).
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  web:
+    build: .
+    image: translator:latest
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-production}
+      FLASK_HOST: 0.0.0.0
+      FLASK_PORT: ${FLASK_PORT:-5000}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # LLM provider defaults (overridable per request in the UI / API)
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://127.0.0.1:1234/v1}
+      LLM_MODEL: ${LLM_MODEL:-gemma4-27B-A4B}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      TEMPERATURE: ${TEMPERATURE:-0.25}
+      TOP_P: ${TOP_P:-0.9}
+      TOP_K: ${TOP_K:-40}
+      MIN_P: ${MIN_P:-0.05}
+      REPETITION_PENALTY: ${REPETITION_PENALTY:-1.05}
+      FREQUENCY_PENALTY: ${FREQUENCY_PENALTY:-0.0}
+      PRESENCE_PENALTY: ${PRESENCE_PENALTY:-0.0}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-32768}
+      LLM_SEED: ${LLM_SEED:-}
+      LLM_STOP: ${LLM_STOP:-}
+      LLM_EXTENDED_SAMPLING: ${LLM_EXTENDED_SAMPLING:-true}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-1000}
+      # OCR (scanned PDFs) - separate vision model; reuses LLM provider by default
+      OCR_MODEL: ${OCR_MODEL:-lfm3-vl-2b}
+      OCR_BASE_URL: ${OCR_BASE_URL:-}
+      OCR_API_KEY: ${OCR_API_KEY:-}
+      OCR_DPI: ${OCR_DPI:-300}
+      OCR_MAX_PAGES: ${OCR_MAX_PAGES:-}
+      # Redis / Celery (host networking)
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/0
+      CELERY_RESULT_BACKEND: redis://127.0.0.1:6379/0
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-100}
+      # storage
+      UPLOAD_FOLDER: /app/uploads
+      LOG_FOLDER: /app/logs
+    volumes:
+      - uploads:/app/uploads
+      - app_logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    image: translator:latest
+    restart: unless-stopped
+    network_mode: host
+    # Same app image, Celery worker entrypoint. Shares the uploads volume
+    # with web so task outputs can be downloaded from web.
+    command: >
+      celery -A celery_config.celery_app worker
+      -Q text_translations,file_translations,document_processing
+      --loglevel=${LOG_LEVEL:-INFO}
+      --concurrency=${CELERY_WORKER_CONCURRENCY:-2}
+    environment:
+      FLASK_ENV: ${FLASK_ENV:-production}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://127.0.0.1:1234/v1}
+      LLM_MODEL: ${LLM_MODEL:-gemma4-27B-A4B}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      TEMPERATURE: ${TEMPERATURE:-0.25}
+      TOP_P: ${TOP_P:-0.9}
+      TOP_K: ${TOP_K:-40}
+      MIN_P: ${MIN_P:-0.05}
+      REPETITION_PENALTY: ${REPETITION_PENALTY:-1.05}
+      FREQUENCY_PENALTY: ${FREQUENCY_PENALTY:-0.0}
+      PRESENCE_PENALTY: ${PRESENCE_PENALTY:-0.0}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-32768}
+      LLM_SEED: ${LLM_SEED:-}
+      LLM_STOP: ${LLM_STOP:-}
+      LLM_EXTENDED_SAMPLING: ${LLM_EXTENDED_SAMPLING:-true}
+      LLM_TIMEOUT: ${LLM_TIMEOUT:-1000}
+      # OCR (scanned PDFs) - separate vision model; reuses LLM provider by default
+      OCR_MODEL: ${OCR_MODEL:-lfm3-vl-2b}
+      OCR_BASE_URL: ${OCR_BASE_URL:-}
+      OCR_API_KEY: ${OCR_API_KEY:-}
+      OCR_DPI: ${OCR_DPI:-200}
+      OCR_MAX_PAGES: ${OCR_MAX_PAGES:-}
+      CELERY_WORKER_CONCURRENCY: ${CELERY_WORKER_CONCURRENCY:-2}
+      REDIS_URL: redis://127.0.0.1:6379/0
+      CELERY_BROKER_URL: redis://127.0.0.1:6379/0
+      CELERY_RESULT_BACKEND: redis://127.0.0.1:6379/0
+      MAX_FILE_SIZE_MB: ${MAX_FILE_SIZE_MB:-100}
+      # storage
+      UPLOAD_FOLDER: /app/uploads
+      LOG_FOLDER: /app/logs
+    volumes:
+      - uploads:/app/uploads
+      - app_logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis_data:
+  uploads:
+  app_logs:

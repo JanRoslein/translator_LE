@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+env/
+
+.git/
+.gitignore
+.hermes/
+.github/
+
+# local artifacts / data (volumes in containers)
+dist/
+uploads/
+logs/
+test_uploads/
+test_logs/
+__pycache__/
+
+# local env + secrets — never bake into the image
+.env
+.env.*
+!.env.example
+
+# node tooling (CSS build happens outside the image; compiled CSS is committed)
+node_modules/
+
+# docs / tests not needed at runtime
+docs/
+tests/
+*.md

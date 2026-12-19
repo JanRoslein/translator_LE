@@ -1,0 +1,449 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ t('title') }}{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="border-b border-hairline dark:border-night-hairline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16 text-center">
+        <p class="font-mono text-xs uppercase tracking-mono text-coral">{{ t('hero_eyebrow') }}</p>
+        <h1 class="mt-6 font-display text-5xl sm:text-6xl lg:text-7xl font-normal tracking-tight leading-[1.05] text-primary dark:text-night-ink">
+            {{ t('hero_title_1') }}<br class="hidden sm:block"><span class="text-muted dark:text-night-muted">&nbsp;{{ t('hero_title_2') }}</span>
+        </h1>
+        <p class="mt-8 mx-auto max-w-2xl text-lg text-slate leading-relaxed dark:text-night-muted">
+            {{ t('hero_subtitle') }}
+        </p>
+        <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-6">
+            <a href="#workspace" class="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-sm font-medium text-white hover:bg-primary-light active:scale-[0.99] transition-all dark:bg-white dark:text-night dark:hover:bg-white/90">
+                {{ t('start_translating') }}
+            </a>
+            <a href="#capabilities" class="inline-flex items-center gap-2 py-2 text-sm text-ink underline underline-offset-8 decoration-hairline hover:decoration-primary transition-colors dark:text-night-ink dark:decoration-night-hairline dark:hover:decoration-night-ink">
+                {{ t('explore_capabilities') }}
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Workbench -->
+<section id="workspace" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+
+    <!-- AI provider settings -->
+    <details id="providerSettings"
+             class="mb-6 rounded-lg border border-hairline bg-white"
+             data-server-base-url="{{ llm_defaults.base_url }}"
+             data-server-model="{{ llm_defaults.model }}"
+             data-api-key-set="{{ 'true' if llm_defaults.api_key_set else 'false' }}">
+        <summary class="cursor-pointer select-none px-6 py-4 flex items-center justify-between gap-4 list-none">
+            <span class="flex items-center gap-3 min-w-0">
+                <span class="font-mono text-xs uppercase tracking-mono text-muted shrink-0">{{ t('ai_provider') }}</span>
+                <span id="providerSummary" class="text-sm text-slate truncate"></span>
+            </span>
+            <svg class="w-4 h-4 text-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+        </summary>
+        <div class="px-6 pb-6 pt-4 border-t border-hairline grid grid-cols-1 md:grid-cols-2 gap-4">
+            <p class="md:col-span-2 text-xs text-slate">{{ t('provider_hint')|safe }}</p>
+
+            <div class="md:col-span-2">
+                <label for="llmProvider" class="block text-xs font-medium text-slate mb-2">{{ t('provider_label') }}</label>
+                <div class="relative">
+                    <select id="llmProvider" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                        <!-- options filled by JS -->
+                    </select>
+                    <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </div>
+            </div>
+
+            <div>
+                <label for="llmBaseUrl" class="block text-xs font-medium text-slate mb-2">{{ t('base_url_label')|safe }}</label>
+                <input id="llmBaseUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                       placeholder="http://127.0.0.1:1234/v1"
+                       class="w-full rounded-sm border border-border-light bg-stone/40 px-4 py-3 text-sm text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+            </div>
+
+            <div>
+                <label for="llmApiKey" class="block text-xs font-medium text-slate mb-2">{{ t('api_key_label') }}</label>
+                <input id="llmApiKey" type="password" autocomplete="off" spellcheck="false"
+                       placeholder="sk-..."
+                       class="w-full rounded-sm border border-border-light bg-stone/40 px-4 py-3 text-sm text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                <p id="llmApiKeyHint" class="mt-1 text-xs text-muted"></p>
+            </div>
+
+            <div class="md:col-span-2">
+                <label for="llmModel" class="block text-xs font-medium text-slate mb-2">{{ t('model_label') }}</label>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <select id="llmModel" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                            <!-- options filled by JS -->
+                        </select>
+                        <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                        </svg>
+                    </div>
+                    <button id="loadModelsBtn" type="button"
+                            class="shrink-0 inline-flex items-center justify-center gap-2 rounded-sm border border-hairline px-4 py-3 text-sm font-medium text-ink hover:bg-stone transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                        <span id="loadModelsBtnText">{{ t('load_models') }}</span>
+                    </button>
+                </div>
+                <input id="llmModelCustom" type="text" autocomplete="off" spellcheck="false"
+                       placeholder="{{ t('custom_model_placeholder') }}"
+                       class="hidden mt-2 w-full rounded-sm border border-border-light bg-stone/40 px-4 py-3 text-sm text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                <p id="providerStatus" class="mt-2 text-xs text-slate" role="status" aria-live="polite"></p>
+            </div>
+
+            <!-- Advanced sampling parameters -->
+            <details id="advancedSampling" class="md:col-span-2 rounded-sm border border-hairline">
+                <summary class="cursor-pointer select-none px-4 py-3 text-xs font-medium text-slate list-none">
+                    {{ t('advanced_params') }}
+                </summary>
+                <div class="px-4 pb-4 pt-1 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="llmTemperature" class="block text-xs font-medium text-slate mb-1">temperature</label>
+                        <input id="llmTemperature" type="number" step="0.01" min="0" value="{{ llm_defaults.temperature }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmTopP" class="block text-xs font-medium text-slate mb-1">top_p</label>
+                        <input id="llmTopP" type="number" step="0.01" min="0" max="1" value="{{ llm_defaults.top_p }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmTopK" class="block text-xs font-medium text-slate mb-1">top_k</label>
+                        <input id="llmTopK" type="number" step="1" min="0" value="{{ llm_defaults.top_k }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmMinP" class="block text-xs font-medium text-slate mb-1">min_p</label>
+                        <input id="llmMinP" type="number" step="0.01" min="0" max="1" value="{{ llm_defaults.min_p }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmRepetitionPenalty" class="block text-xs font-medium text-slate mb-1">repetition_penalty</label>
+                        <input id="llmRepetitionPenalty" type="number" step="0.01" min="0" value="{{ llm_defaults.repetition_penalty }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmFrequencyPenalty" class="block text-xs font-medium text-slate mb-1">frequency_penalty</label>
+                        <input id="llmFrequencyPenalty" type="number" step="0.01" value="{{ llm_defaults.frequency_penalty }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmPresencePenalty" class="block text-xs font-medium text-slate mb-1">presence_penalty</label>
+                        <input id="llmPresencePenalty" type="number" step="0.01" value="{{ llm_defaults.presence_penalty }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmMaxTokens" class="block text-xs font-medium text-slate mb-1">max_tokens</label>
+                        <input id="llmMaxTokens" type="number" step="1" min="1" value="{{ llm_defaults.max_tokens }}"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div>
+                        <label for="llmSeed" class="block text-xs font-medium text-slate mb-1">{{ t('seed_optional') }}</label>
+                        <input id="llmSeed" type="number" step="1" placeholder="—"
+                               class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                    </div>
+                    <div class="col-span-2 sm:col-span-3">
+                        <label for="llmExtra" class="block text-xs font-medium text-slate mb-1">
+                            {{ t('extra_params_label') }}
+                        </label>
+                        <textarea id="llmExtra" rows="2" spellcheck="false" placeholder='{"min_tokens": 0, "mirostat": 0}'
+                                  class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-xs text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors"></textarea>
+                    </div>
+                </div>
+            </details>
+
+            <div class="md:col-span-2 flex items-center gap-3">
+                <button id="resetProviderBtn" type="button"
+                        class="inline-flex items-center rounded-sm border border-hairline px-4 py-2 text-sm font-medium text-ink hover:bg-stone transition-colors">
+                    {{ t('restore_server_defaults') }}
+                </button>
+            </div>
+        </div>
+    </details>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+        <!-- Input card -->
+        <section class="flex flex-col rounded-lg border border-hairline bg-white overflow-hidden">
+            <header class="px-6 py-5 border-b border-hairline flex items-start justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-mono text-muted">{{ t('input_label') }}</p>
+                    <h2 class="mt-1 font-display text-xl tracking-tight">{{ t('source_label') }}</h2>
+                </div>
+                <div class="flex items-center gap-1 p-1 rounded-full border border-hairline" role="tablist" aria-label="Typ vstupu">
+                    <button id="textInputTab" type="button" role="tab" aria-selected="true" class="px-4 py-2 text-sm font-medium rounded-full bg-primary text-white transition-colors">{{ t('tab_text') }}</button>
+                    <button id="fileInputTab" type="button" role="tab" aria-selected="false" class="px-4 py-2 text-sm font-medium rounded-full text-slate hover:text-ink hover:bg-stone transition-colors">{{ t('tab_file') }}</button>
+                </div>
+            </header>
+
+            <!-- Text input section -->
+            <div id="textInputSection" class="p-6 space-y-6">
+                <div class="grid grid-cols-[1fr,auto,1fr] gap-3 items-end">
+                    <div>
+                        <label for="sourceLang" class="block text-xs font-medium text-slate mb-2">{{ t('source_lang') }}</label>
+                        <div class="relative">
+                            <select id="sourceLang" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+                            </select>
+                            <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <button id="swapLangs" type="button" title="{{ t('swap_languages') }}"
+                            class="p-3 rounded-full border border-hairline text-slate hover:bg-stone hover:text-ink transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                    </button>
+
+                    <div>
+                        <label for="targetLang" class="block text-xs font-medium text-slate mb-2">{{ t('target_lang') }}</label>
+                        <div class="relative">
+                            <select id="targetLang" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+{% for code, name in languages.items() %}<option value="{{ code }}"{% if code == "es" %} selected{% endif %}>{{ name }}</option>{% endfor %}
+                            </select>
+                            <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label for="sourceText" class="text-xs font-medium text-slate">{{ t('text_label') }}</label>
+                        <span id="charCount" class="text-xs text-muted tabular-nums">0 / 5000</span>
+                    </div>
+                    <div class="relative">
+                        <textarea id="sourceText" rows="9" maxlength="5000"
+                                  placeholder="{{ t('text_placeholder') }}"
+                                  class="w-full resize-none rounded-sm border border-border-light bg-stone/40 px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors"></textarea>
+                        <span id="charWarning" class="hidden absolute bottom-3 right-3 px-2 py-1 rounded-full bg-error text-white text-xs font-medium">{{ t('char_limit_exceeded') }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- File input section -->
+            <div id="fileInputSection" class="hidden p-6 space-y-6">
+                <div id="dropZone"
+                     class="border-2 border-dashed border-hairline rounded-md bg-stone/30 p-10 text-center cursor-pointer hover:border-muted transition-colors">
+                    <input type="file" id="fileInput" class="hidden" accept=".txt,.pdf,.doc,.docx,.md">
+                    <div class="space-y-4">
+                        <div class="w-12 h-12 mx-auto rounded-full bg-white border border-hairline flex items-center justify-center">
+                            <svg class="w-6 h-6 text-slate" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-ink">{{ t('drop_file_here')|safe }}</p>
+                            <p class="mt-1 text-xs text-muted">{{ t('file_types_hint')|safe }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="filePreview" class="hidden">
+                    <div class="flex items-center justify-between p-4 rounded-md border border-border-light bg-stone/50">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 shrink-0 rounded-sm bg-primary text-white flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <p id="fileName" class="text-sm font-medium text-ink truncate">document.txt</p>
+                                <p id="fileSize" class="text-xs text-muted">0 KB</p>
+                            </div>
+                        </div>
+                        <button id="removeFile" type="button" title="{{ t('remove_file') }}"
+                                class="p-2 rounded-full text-muted hover:text-error hover:bg-error/10 transition-colors">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- OCR toggle for scanned PDFs -->
+                <label id="scannedPdfRow" class="flex items-start gap-3 p-4 rounded-md border border-border-light bg-stone/30 cursor-pointer">
+                    <input id="scannedPdf" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-border-light text-primary focus:ring-form-focus/30">
+                    <span>
+                        <span class="block text-sm font-medium text-ink">{{ t('scanned_pdf') }}</span>
+                        <span class="block mt-1 text-xs text-slate">{{ t('scanned_pdf_hint') }}</span>
+                    </span>
+                </label>
+                <div id="ocrModelRow" class="pl-7">
+                    <label for="ocrModel" class="block text-xs font-medium text-slate mb-1">{{ t('ocr_model_label') }}</label>
+                    <input id="ocrModel" type="text" autocomplete="off" spellcheck="false"
+                           placeholder="{{ t('ocr_model_placeholder') }}"
+                           class="w-full rounded-sm border border-border-light bg-stone/40 px-3 py-2 text-sm text-ink font-mono placeholder:text-muted focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+                </div>
+
+                <div class="grid grid-cols-[1fr,auto,1fr] gap-3 items-end">
+                    <div>
+                        <label for="sourceLangFile" class="block text-xs font-medium text-slate mb-2">{{ t('source_lang') }}</label>
+                        <div class="relative">
+                            <select id="sourceLangFile" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+                            </select>
+                            <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <button id="swapLangsFile" type="button" title="{{ t('swap_languages') }}"
+                            class="p-3 rounded-full border border-hairline text-slate hover:bg-stone hover:text-ink transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                    </button>
+
+                    <div>
+                        <label for="targetLangFile" class="block text-xs font-medium text-slate mb-2">{{ t('target_lang') }}</label>
+                        <div class="relative">
+                            <select id="targetLangFile" class="w-full appearance-none rounded-sm border border-border-light bg-stone/40 px-4 pr-10 py-3 text-sm text-ink cursor-pointer hover:border-hairline focus:border-form-focus focus:ring-2 focus:ring-form-focus/30 transition-colors">
+{% for code, name in languages.items() %}<option value="{{ code }}"{% if code == "es" %} selected{% endif %}>{{ name }}</option>{% endfor %}
+                            </select>
+                            <svg class="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="mt-auto px-6 py-5 border-t border-hairline bg-stone/40">
+                <button id="translateBtn" type="button"
+                        class="w-full inline-flex items-center justify-center rounded-full bg-primary px-6 py-3.5 text-sm font-medium text-white hover:bg-primary-light active:scale-[0.99] transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                    <span id="translateBtnText" class="flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                        </svg>
+                        <span>{{ t('translate') }}</span>
+                    </span>
+                    <span id="translateSpinner" class="hidden flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>{{ t('translating') }}</span>
+                    </span>
+                </button>
+            </footer>
+        </section>
+
+        <!-- Output card -->
+        <section class="flex flex-col rounded-lg border border-hairline bg-white overflow-hidden">
+            <header class="px-6 py-5 border-b border-hairline flex items-start justify-between gap-4">
+                <div>
+                    <p class="font-mono text-xs uppercase tracking-mono text-muted">{{ t('output_label') }}</p>
+                    <p id="outputStatus" class="mt-1 text-sm text-slate">{{ t('status_ready') }}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="wordCount" class="hidden px-3 py-1.5 rounded-full border border-hairline text-xs text-slate">0 slov</span>
+                    <button id="copyBtn" type="button" disabled title="{{ t('copy_to_clipboard') }}"
+                            class="p-2.5 rounded-full border border-hairline text-slate hover:border-primary hover:text-primary hover:bg-stone/40 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-hairline disabled:hover:text-slate disabled:hover:bg-transparent transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                    </button>
+                    <button id="downloadBtn" type="button" disabled title="{{ t('download_translation') }}"
+                            class="p-2.5 rounded-full border border-hairline text-slate hover:border-primary hover:text-primary hover:bg-stone/40 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-hairline disabled:hover:text-slate disabled:hover:bg-transparent transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                    </button>
+                </div>
+            </header>
+
+            <div class="relative flex-1 min-h-[26rem]">
+                <!-- Empty state -->
+                <div id="outputContainer" class="absolute inset-0 flex items-center justify-center p-8">
+                    <div class="text-center">
+                        <p class="font-mono text-xs uppercase tracking-mono text-muted">{{ t('ready_to_translate') }}</p>
+                        <p class="mt-2 text-sm text-slate">{{ t('ready_hint') }}</p>
+                    </div>
+                </div>
+
+                <!-- Result -->
+                <div id="outputContent" class="hidden absolute inset-0 overflow-y-auto p-6">
+                    <div id="translationText" class="text-base leading-relaxed text-ink whitespace-pre-wrap"></div>
+                    <p id="translationPreviewNote" class="hidden mt-4 text-xs text-slate border-t border-hairline pt-3">
+                        {{ t('preview_note') }}
+                    </p>
+                </div>
+
+                <!-- Loading -->
+                <div id="loadingOverlay" class="hidden absolute inset-0 bg-white/90 backdrop-blur-sm flex items-center justify-center">
+                    <div class="text-center">
+                        <div class="w-10 h-10 mx-auto rounded-full border-2 border-hairline border-t-primary animate-spin"></div>
+                        <p class="mt-4 text-sm font-medium text-ink">{{ t('translating_wait') }}</p>
+                        <p class="mt-1 text-xs text-slate">{{ t('translating_wait_hint') }}</p>
+                    </div>
+                </div>
+
+                <!-- Error -->
+                <div id="errorState" class="hidden absolute inset-0 bg-white flex items-center justify-center p-8">
+                    <div class="text-center max-w-sm">
+                        <div class="w-12 h-12 mx-auto rounded-full bg-error/10 flex items-center justify-center">
+                            <svg class="w-6 h-6 text-error" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                        </div>
+                        <h3 class="mt-4 font-display text-xl tracking-tight">{{ t('translation_failed') }}</h3>
+                        <p id="errorMessage" class="mt-2 text-sm text-slate">{{ t('translation_error_default') }}</p>
+                        <button id="retryBtn" type="button"
+                                class="mt-6 inline-flex items-center rounded-full border border-hairline px-5 py-2.5 text-sm font-medium text-ink hover:bg-stone transition-colors">
+                            {{ t('try_again') }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+
+<!-- Capabilities -->
+<section id="capabilities" class="bg-deep-green text-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
+        <p class="font-mono text-xs uppercase tracking-mono text-white/40">{{ t('capabilities_eyebrow') }}</p>
+        <h2 class="mt-4 max-w-2xl font-display text-4xl tracking-tight leading-tight">
+            {{ t('capabilities_title') }}
+        </h2>
+        <div class="mt-16 grid grid-cols-1 md:grid-cols-3 gap-px bg-white/10 rounded-lg overflow-hidden">
+            <div class="bg-deep-green p-8">
+                <p class="font-mono text-xs uppercase tracking-mono text-coral-soft">{{ t('cap_1_label') }}</p>
+                <h3 class="mt-4 text-xl font-medium">{{ t('cap_1_title') }}</h3>
+                <p class="mt-3 text-sm text-white/60 leading-relaxed">
+                    {{ t('cap_1_desc') }}
+                </p>
+            </div>
+            <div class="bg-deep-green p-8">
+                <p class="font-mono text-xs uppercase tracking-mono text-coral-soft">{{ t('cap_2_label') }}</p>
+                <h3 class="mt-4 text-xl font-medium">{{ t('cap_2_title') }}</h3>
+                <p class="mt-3 text-sm text-white/60 leading-relaxed">
+                    {{ t('cap_2_desc')|safe }}
+                </p>
+            </div>
+            <div class="bg-deep-green p-8">
+                <p class="font-mono text-xs uppercase tracking-mono text-coral-soft">{{ t('cap_3_label') }}</p>
+                <h3 class="mt-4 text-xl font-medium">{{ t('cap_3_title') }}</h3>
+                <p class="mt-3 text-sm text-white/60 leading-relaxed">
+                    {{ t('cap_3_desc') }}
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Toast notifications -->
+<div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 pointer-events-none"></div>
+{% endblock %}
