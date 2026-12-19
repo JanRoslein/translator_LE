@@ -333,7 +333,7 @@ function updateLanguageOptions() {
     ];
     const previous = selectors.map((s) => (s ? s.value : null));
     const options = AppState.languages
-        .map((lang) => `<option value="${lang.code}">${lang.name}</option>`)
+        .map((lang) => `<option value="${escapeHtml(lang.code)}">${escapeHtml(lang.name)}</option>`)
         .join('');
 
     selectors.forEach((s) => {

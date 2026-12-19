@@ -563,6 +563,13 @@ def _submit_file_task(expected_ext: str):
 # Task status / download / streaming
 # ------------------------------------------------------------------
 
+_TASK_ID_RE = re.compile(r'^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$')
+
+
+def _valid_task_id(task_id: str) -> bool:
+    return bool(_TASK_ID_RE.match(str(task_id or '').lower()))
+
+
 def _async_result(task_id: str):
     from celery.result import AsyncResult
     return AsyncResult(task_id, app=_get_celery())
@@ -572,12 +579,14 @@ def _async_result(task_id: str):
 @secure_headers
 def task_status(task_id: str):
     """Get the status of an asynchronous translation task."""
+    if not _valid_task_id(task_id):
+        return _error('Invalid task id')
     result = _async_result(task_id)
     state = result.state
 
     if result.ready():
         if result.successful():
-            data = result.get()
+            data = result.get() or {}
             return jsonify({
                 'task_id': task_id,
                 'status': 'completed',
@@ -585,7 +594,6 @@ def task_status(task_id: str):
                 'translation': data.get('translation'),
                 'source_lang': data.get('source_lang'),
                 'target_lang': data.get('target_lang'),
-                'output_path': data.get('output_path'),
                 'timestamp': data.get('timestamp'),
             })
         try:
@@ -611,19 +619,34 @@ def task_status(task_id: str):
 @secure_headers
 def task_download(task_id: str):
     """Download the translation output for a completed task."""
+    if not _valid_task_id(task_id):
+        return _error('Invalid task id')
     result = _async_result(task_id)
     if not result.ready():
         return _error('Task not completed yet')
     if not result.successful():
         return _error('Task failed')
 
-    data = result.get()
+    data = result.get() or {}
     output_path = data.get('output_path')
-    if not output_path or not os.path.exists(output_path):
+    if not output_path:
         return _error('Output file not found', 404)
 
-    filename = os.path.basename(output_path)
-    return send_file(output_path, mimetype='text/plain',
+    # Defense in depth: only serve files from the configured upload/output dir.
+    base = Path(current_app.config.get('UPLOAD_FOLDER', Config.UPLOAD_FOLDER)).resolve()
+    try:
+        candidate = Path(output_path).resolve()
+        candidate.relative_to(base)
+    except Exception:
+        log_security_event('path_traversal_blocked', 'Blocked task download outside upload folder',
+                           task_id=task_id)
+        return _error('Output file not found', 404)
+
+    if not candidate.is_file():
+        return _error('Output file not found', 404)
+
+    filename = candidate.name
+    return send_file(candidate, mimetype='text/plain',
                      as_attachment=True, download_name=filename)
 
 
@@ -631,6 +654,8 @@ def task_download(task_id: str):
 @secure_headers
 def task_stream(task_id: str):
     """Stream task progress as Server-Sent Events (async generator)."""
+    if not _valid_task_id(task_id):
+        return _error('Invalid task id')
     result = _async_result(task_id)
 
     async def generate():

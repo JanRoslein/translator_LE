@@ -37,7 +37,7 @@ class Config:
     SECRET_KEY = os.environ.get(
         'SECRET_KEY', 'dev-secret-key-change-in-production-DO-NOT-USE'
     )
-    DEBUG = _env_bool('FLASK_DEBUG', True)
+    DEBUG = _env_bool('FLASK_DEBUG', False)
     ENV = os.environ.get('FLASK_ENV', 'development')
     HOST = os.environ.get('FLASK_HOST', '0.0.0.0')
     PORT = int(os.environ.get('FLASK_PORT', '5000'))

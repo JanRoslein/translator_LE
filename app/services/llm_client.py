@@ -180,13 +180,51 @@ def _present(value) -> bool:
     return True
 
 
+def _is_blocked_host(hostname: str) -> bool:
+    """Block obvious SSRF targets (cloud metadata / link-local / unspecified)."""
+    import ipaddress
+    host = (hostname or '').strip().lower().rstrip('.')
+    if not host:
+        return True
+    # Block common metadata hostnames
+    if host in {'metadata', 'metadata.google.internal', 'metadata.google', 'instance-data'}:
+        return True
+    if host.endswith('.internal') or host.endswith('.localdomain'):
+        # allow host.docker.internal (explicitly useful) but block other internal names
+        if host != 'host.docker.internal':
+            return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False  # regular hostname; DNS rebinding is a separate concern
+    # Block metadata/link-local/multicast/unspecified/reserved (except loopback,
+    # which is the common local LLM case).
+    if ip.is_loopback:
+        return False
+    if ip.is_unspecified or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+        return True
+    # explicit metadata IPs
+    if str(ip) in {'169.254.169.254', '100.100.100.200'}:
+        return True
+    return False
+
+
+def _same_origin_base_url(a: str, b: str) -> bool:
+    """Return True when two normalized base URLs point to the same origin."""
+    try:
+        pa, pb = urlsplit(normalize_base_url(a)), urlsplit(normalize_base_url(b))
+    except Exception:
+        return False
+    return (pa.scheme, pa.hostname, pa.port) == (pb.scheme, pb.hostname, pb.port)
+
+
 def normalize_base_url(url: str) -> str:
     """Normalize an OpenAI-compatible base URL.
 
     Accepts ``IP:port``, ``host/v1``, full ``http(s)://host:port[/path]/v1``
     forms. Adds ``http://`` when the scheme is missing, strips trailing
     slashes and appends ``/v1`` when no ``/vN`` version segment is present.
-    Raises ValueError for empty / non-HTTP URLs.
+    Raises ValueError for empty / non-HTTP / unsafe URLs.
     """
     if not url or not isinstance(url, str):
         raise ValueError("LLM base URL must be a non-empty string")
@@ -201,6 +239,11 @@ def normalize_base_url(url: str) -> str:
         raise ValueError("LLM base URL scheme must be http or https")
     if not parsed.netloc:
         raise ValueError(f"Invalid LLM base URL: {url}")
+    if parsed.username or parsed.password:
+        raise ValueError("LLM base URL must not contain embedded credentials")
+    hostname = (parsed.hostname or '').strip().lower()
+    if _is_blocked_host(hostname):
+        raise ValueError("LLM base URL host is not allowed")
     path = parsed.path or ''
     if not _VERSION_SEGMENT_RE.search(path):
         url = url + '/v1'
@@ -260,6 +303,16 @@ def extract_llm_overrides(source: Optional[Dict]) -> Dict:
             if _present(value):
                 overrides[canonical] = _coerce_int(canonical, value)
                 break
+
+    # Clamp user-supplied operational limits to safe bounds.
+    if 'timeout' in overrides:
+        overrides['timeout'] = max(1.0, min(float(overrides['timeout']), 300.0))
+    if 'max_tokens' in overrides:
+        overrides['max_tokens'] = max(1, min(int(overrides['max_tokens']), 131072))
+    if 'max_retries' in overrides:
+        overrides['max_retries'] = max(0, min(int(overrides['max_retries']), 5))
+    if 'top_k' in overrides:
+        overrides['top_k'] = max(0, min(int(overrides['top_k']), 1000))
 
     # boolean settings
     for canonical, aliases in BOOL_OVERRIDES.items():
@@ -790,11 +843,21 @@ class LLMClient:
 
         Unknown keys are ignored; valid overrides come from
         `extract_llm_overrides`. Returns a fresh (uncached) client.
+
+        Security: when a custom base_url is supplied without an explicit
+        api_key, do NOT inherit the server-configured API key (prevents
+        leaking server credentials to an attacker-controlled endpoint).
         """
         params = dict(defaults)
         for key in _OVERRIDE_TO_INIT_KEYS:
             if overrides and key in overrides:
                 params[key] = overrides[key]
+
+        # Prevent credential exfiltration via SSRF-like base_url override.
+        if overrides and 'base_url' in overrides and 'api_key' not in overrides:
+            server_base = defaults.get('base_url') or Config.LLM_BASE_URL
+            if not _same_origin_base_url(overrides['base_url'], server_base):
+                params['api_key'] = 'not-needed'
         return cls(**params)
 
     def describe(self) -> Dict[str, Optional[str]]:
